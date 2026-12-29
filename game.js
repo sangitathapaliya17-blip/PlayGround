@@ -20,25 +20,25 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.22;
 ui.canvas.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#91b8bb');
-scene.fog = new THREE.FogExp2('#a9bdb7', 0.0115);
+scene.background = new THREE.Color('#83cef2');
+scene.fog = new THREE.FogExp2('#a7dcf2', 0.0065);
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 180);
-camera.position.set(0, 5.15, 10.5);
-camera.lookAt(0, 1, -7);
-scene.add(new THREE.HemisphereLight(0xe4f3ef, 0x3d4a3e, 2.25));
-const sun = new THREE.DirectionalLight(0xffe0b4, 3.0);
+camera.position.set(0, 7.2, 15);
+camera.lookAt(0, 1.25, -10);
+scene.add(new THREE.HemisphereLight(0xe9f8ff, 0x78624b, 2.8));
+const sun = new THREE.DirectionalLight(0xffe8be, 3.4);
 sun.position.set(-7, 13, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-14; sun.shadow.camera.right=14; sun.shadow.camera.top=18; sun.shadow.camera.bottom=-10; scene.add(sun);
 const fill = new THREE.DirectionalLight(0x91d5e3, 1.15); fill.position.set(8,7,-8); scene.add(fill);
 
 const mat = (color, roughness=.68, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
 const mats = {
-  asphalt:mat('#444c49'), concrete:mat('#b5ad97'), sleeper:mat('#5b5548'), steel:mat('#747f7b',.38,.82), rail:mat('#c4d0c9',.24,.88),
-  yellow:mat('#d4aa58'), dark:mat('#203035'), brick:mat('#956b55'), glass:mat('#81a9a7',.3,.15), red:mat('#a84b3a'), green:mat('#638879'), leaf:mat('#66785d'),
-  white:mat('#e8e4d4'), black:mat('#202529'), skin:mat('#b97851'), shoe:mat('#e65f41'), coin:mat('#ffce49',.24,.72), blue:mat('#56b5d0'), neon:mat('#d4ff54',.3,.25),
-  trainBlue:mat('#193f4d',.32,.28), trainTrim:mat('#d0c9aa',.3,.38), window:mat('#263b42',.18,.25),
+  asphalt:mat('#8b8a79'), concrete:mat('#d8b184'), sleeper:mat('#875743'), steel:mat('#7b8583',.38,.72), rail:mat('#d9e3dc',.24,.72),
+  yellow:mat('#f3c95d'), dark:mat('#52656a'), brick:mat('#b87958'), glass:mat('#88c9df',.3,.08), red:mat('#d95a45'), green:mat('#8bab68'), leaf:mat('#61a75f'),
+  white:mat('#f6f1df'), black:mat('#34383a'), skin:mat('#b97851'), shoe:mat('#e65f41'), coin:mat('#ffce49',.24,.72), blue:mat('#56b5d0'), neon:mat('#d4ff54',.3,.25),
+  trainBlue:mat('#287b9a',.32,.2), trainTrim:mat('#f0d59c',.3,.28), window:mat('#31536b',.18,.15),
 };
 const box = (w,h,d,material,x=0,y=0,z=0,parent=scene) => { const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m; };
 const sphere = (r,material,x=0,y=0,z=0,parent=scene,seg=12) => {const m=new THREE.Mesh(new THREE.SphereGeometry(r,seg,Math.max(8,seg-2)),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;};
@@ -65,7 +65,7 @@ for(const side of [-1,1]){
 const props=[];
 function building(x,z,w,h,seed){
   const group=new THREE.Group(); group.position.set(x,0,z);scene.add(group);props.push({group,speed:.85,wrap:142});
-  const colors=['#9f8068','#c4ad89','#647b78','#b46d54','#77796d','#d0bd9b'];
+  const colors=['#df9a69','#e9c48b','#91b9bd','#e37c5d','#a6b78a','#f0d59d'];
   const body=mat(colors[seed%colors.length],.93); box(w,h,w*.48,body,0,h/2,-1,group);
   box(w*1.07,.22,w*.53,mats.dark,0,h+.11,-1,group);
   const rows=Math.max(2,Math.floor(h/1.7));const cols=Math.max(2,Math.floor(w/1.15));
@@ -82,7 +82,7 @@ for(let i=0;i<13;i++){
 }
 function lamp(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);props.push({group:g,speed:1,wrap:142});cyl(.08,.12,4,mats.dark,0,2,0,g);box(.8,.09,.12,mats.dark,x>0?-.34:.34,3.9,0,g);const glow=new THREE.Mesh(new THREE.BoxGeometry(.47,.07,.18),new THREE.MeshBasicMaterial({color:0xffe6a6}));glow.position.set(x>0?-.65:.65,3.83,0);g.add(glow);}
 for(let i=0;i<12;i++){lamp(-7.4,-i*12-4);lamp(7.4,-i*12-10)}
-function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);props.push({group:g,speed:.75,wrap:142});cyl(.22,.33,2.1,mats.brick,0,1,0,g);for(let j=0;j<3;j++)sphere(1.05-j*.17,mat(j===1?'#738767':'#536f5d'),0,2.1+j*.58,0,g,10);}
+function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);props.push({group:g,speed:.75,wrap:142});cyl(.22,.33,2.1,mats.brick,0,1,0,g);for(let j=0;j<3;j++)sphere(1.05-j*.17,mat(j===1?'#79b956':'#58a64b'),0,2.1+j*.58,0,g,10);}
 for(let i=0;i<14;i++){tree(-6.7,-i*10-3);tree(6.7,-i*11-7)}
 
 // Distant overhead cable and animated commuter aircraft, visible beyond the stations.
@@ -110,8 +110,8 @@ function makeCharacter({shirt='#e96746',pants='#243847',hair='#272a2a',cap=false
  const bag=box(.36,.43,.2,mat('#344c4e'),-.3,1.49,-.2,rig);bag.rotation.z=-.12;
  return {root,rig,limbs,shirtMat,pantsMat,hairMat};
 }
-const runner=makeCharacter({shirt:'#de6544',pants:'#263b47',hair:'#282624'});runner.root.position.set(0,0,0);
-const inspector=makeCharacter({shirt:'#435966',pants:'#262e31',hair:'#3b342b',cap:true});inspector.root.position.set(0,0,3.05);inspector.root.scale.setScalar(.91);
+const runner=makeCharacter({shirt:'#278bbd',pants:'#263b47',hair:'#282624'});runner.root.position.set(0,0,0);runner.root.rotation.y=Math.PI;
+const inspector=makeCharacter({shirt:'#d94d37',pants:'#34393a',hair:'#3b342b',cap:true});inspector.root.position.set(0,0,3.05);inspector.root.rotation.y=Math.PI;inspector.root.scale.setScalar(.91);
 // Chaser baton, separate from player to ensure the runner never carries a weapon.
 const baton=cyl(.055,.055,.8,mat('#563c29'),.4,1.14,.12,inspector.rig,8);baton.rotation.z=-.45;inspector.limbs.ra.rotation.x=-1.5;inspector.limbs.ra.rotation.z=-.15;
 // Board is a compact, textured skateboard-like deck with wheels, not held in hand.
@@ -132,6 +132,7 @@ for(let z=-8.8;z<=8.8;z+=4.4){for(const x of [-2.4,2.4]){cyl(.43,.43,.28,mats.da
 // Front headlamps and destination panel, kept visible at the end of each loop.
 box(5.7,.46,.16,mat('#263b42'),0,3.24,11.08,train);box(1.6,.36,.12,mat('#c4d496'),0,3.25,11.18,train);
 for(const x of [-2.5,2.5])sphere(.17,mat('#fff0b2',.25,.1),x,1.08,11.18,train,12);
+train.visible=false;
 
 const pickups=[];const obstacles=[];const effects=[];
 function addPickup(kind,lane,z){
@@ -161,7 +162,7 @@ function puff(x,y,z,color='#d4ff54'){
  const m=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}));m.position.set(x,y,z);scene.add(m);effects.push({mesh:m,life:.5});
 }
 const names=['Nova','Rivet','Sol','Mika','Juno','Ace','Kite','Echo','Taro','Lux','Pax','Indie','Cruz','Skye','Rory','Zed','Cleo','Ash','Rio','Nix','Sage','Milo','Vega','Luca','Tess','Iris','Orion','Maya','Finn','Zuri','Arlo','Rey','Koda','Remy','Lena','Dax','Ari','Lio','Nora','Eden','Jett','Uma','Kai','Noa','Moss','Mara','Tavi','Eli','Yuki','Rae'];
-const palette=['#de6544','#39a8a1','#8d67b2','#d8a244','#4283b5','#df5378','#77a451','#556d91','#cc704b','#4f8d92'];
+const palette=['#278bbd','#e95d48','#8d67b2','#e2a84b','#4283b5','#df5378','#77a451','#556d91','#cc704b','#4f8d92'];
 const missions=[{label:'Collect 20 coins',goal:20,type:'coin'},{label:'Run 500 metres',goal:500,type:'distance'},{label:'Collect 2 keys',goal:2,type:'key'}];
 let missionIndex=0, missionProgress=0;
 let mode='menu', lane=1, speed=17, distance=0, runCoins=0, runKeys=0, elapsed=0, spawnClock=0, coinClock=0, powerType='', powerLeft=0, jumpLeft=0, slideLeft=0, introLeft=0, endingTrain=0, letterProgress=0;
@@ -171,7 +172,7 @@ function toast(message){ui.toast.textContent=message;ui.toast.classList.add('sho
 function sound(frequency=600,duration=.08,type='sine',volume=.05){if(!save.sound)return;try{const ctx=window.audioContext||(window.audioContext=new AudioContext());if(ctx.state==='suspended')ctx.resume();const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.value=frequency;gain.gain.setValueAtTime(volume,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration);}catch{}}
 function updateHUD(){ui.distance.textContent=String(Math.floor(distance)).padStart(3,'0');ui.runCoins.textContent=runCoins;ui.keys.textContent=save.keys+runKeys;ui.mission.textContent=missions[missionIndex].label;ui.missionProgress.style.width=`${Math.min(100,missionProgress/missions[missionIndex].goal*100)}%`;ui.power.classList.toggle('show',!!powerType);ui.power.firstChild.textContent=powerType?`✦ ${powerType.toUpperCase()} `:'✦';ui.powerTime.textContent=powerLeft.toFixed(1);}
 function setMissionProgress(type,amount=1){const m=missions[missionIndex];if(m.type!==type)return;missionProgress+=amount;if(missionProgress>=m.goal){save.coins+=150;saveNow();toast('MISSION COMPLETE  +150 ✦');missionIndex=(missionIndex+1)%missions.length;missionProgress=0;}}
-function setupRun(){for(const o of obstacles)scene.remove(o.group);for(const p of pickups)scene.remove(p.group);obstacles.length=0;pickups.length=0;lane=1;speed=17;distance=0;runCoins=0;runKeys=0;elapsed=0;spawnClock=.9;coinClock=.7;powerLeft=0;powerType='';jumpLeft=0;slideLeft=0;endingTrain=0;inspector.root.position.set(lanes[lane],0,3.05);runner.root.position.set(0,0,0);runner.root.rotation.set(0,0,0);train.position.set(0,0,-18);train.visible=true;boardGroup.visible=save.board;ui.hud.hidden=false;ui.start.hidden=true;ui.caught.hidden=true;ui.pause.hidden=true;mode='intro';introLeft=1.65;introAnim=true;updateHUD();}
+function setupRun(){for(const o of obstacles)scene.remove(o.group);for(const p of pickups)scene.remove(p.group);obstacles.length=0;pickups.length=0;lane=1;speed=17;distance=0;runCoins=0;runKeys=0;elapsed=0;spawnClock=.9;coinClock=.7;powerLeft=0;powerType='';jumpLeft=0;slideLeft=0;endingTrain=0;inspector.root.position.set(lanes[lane],0,3.05);runner.root.position.set(0,0,0);runner.root.rotation.set(0,Math.PI,0);train.position.set(0,0,-18);train.visible=true;boardGroup.visible=save.board;ui.hud.hidden=false;ui.start.hidden=true;ui.caught.hidden=true;ui.pause.hidden=true;mode='intro';introLeft=1.65;introAnim=true;updateHUD();}
 function begin(){if(mode==='menu'||mode==='caught')setupRun();}
 function moveLane(direction){if(mode!=='running'&&mode!=='intro')return;lane=Math.max(0,Math.min(2,lane+direction));lastLaneInput=performance.now();sound(270,.055,'triangle',.025);}
 function jump(){if(mode!=='running'&&mode!=='intro')return;if(slideLeft>0)return;jumpLeft=.72;sound(420,.09,'triangle',.035);}
@@ -252,7 +253,7 @@ function updateCharacter(dt){
  }
  boardGroup.visible=save.board&&mode!=='caught';boardGroup.position.y=.14+Math.sin(elapsed*8)*.03;
 }
-function updateCamera(dt){const targetX=mode==='running'||mode==='intro'?runner.root.position.x*.19:0;camera.position.x=THREE.MathUtils.damp(camera.position.x,targetX,1.7,dt);camera.position.y=THREE.MathUtils.damp(camera.position.y,5.15,1.5,dt);camera.lookAt(targetX*.35,1.05,-7);}
+function updateCamera(dt){const targetX=mode==='running'||mode==='intro'?runner.root.position.x*.19:0;camera.position.x=THREE.MathUtils.damp(camera.position.x,targetX,1.7,dt);camera.position.y=THREE.MathUtils.damp(camera.position.y,7.2,1.5,dt);camera.lookAt(targetX*.35,1.25,-10);}
 function animate(now){raf=requestAnimationFrame(animate);const dt=Math.min(.04,(now-lastTime)/1000||0);lastTime=now;elapsed+=dt;if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)ui.toast.classList.remove('show');}updateWorld(dt);updateCharacter(dt);updateCamera(dt);for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;e.mesh.scale.multiplyScalar(1+dt*3);e.mesh.material.opacity=Math.max(0,e.life*1.7);if(e.life<=0){scene.remove(e.mesh);effects.splice(i,1);}}if(mode==='running'||mode==='intro')updateHUD();renderer.render(scene,camera);}
 
 const boardNames=['Metro Glide','Sunset Deck','Skyline Cruiser','Midnight Comet','Coastal Carve'];
