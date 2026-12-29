@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07151c" />
+  <title>TRACK RUNNER — Neon Rail Rush</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <main id="game-shell">
+    <div id="game-canvas"></div>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Track Runner home"><span class="brand-mark">TR</span><span>TRACK<span class="brand-light">RUNNER</span></span></a>
+      <div class="top-stats"><div class="currency"><span class="coin-glyph">✦</span><b id="coin-count">0</b></div><button class="icon-btn" id="sound-toggle" aria-label="Toggle sound">♫</button><button class="icon-btn" id="pause-btn" aria-label="Pause game">Ⅱ</button></div>
+    </header>
+    <div class="hud" id="hud" hidden>
+      <div class="score-block"><span class="eyebrow">DISTANCE</span><strong><span id="distance">000</span><small>m</small></strong></div>
+      <div class="run-stats"><span class="stat-pill">✦ <b id="run-coins">0</b></span><span class="stat-pill key-pill">▰ <b id="key-count">0</b></span></div>
+      <div class="mission-chip"><span class="mission-dot"></span><span id="mission-text">Collect 20 coins</span><div class="mission-track"><i id="mission-progress"></i></div></div>
+      <div class="power-indicator" id="power-indicator">✦ MAGNET <span id="power-time">0</span></div>
+    </div>
+    <section class="screen start-screen" id="start-screen">
+      <div class="start-copy"><span class="kicker"><i></i> THE CITY IS YOURS</span><h1>RUN THE<br><span>RAILWAYS.</span></h1><p>Dash through the city. Dodge the rush.<br>Make every run count.</p>
+        <button class="primary-btn" id="start-btn"><span class="play-icon">▶</span><span>TAP TO START</span><b>→</b></button>
+        <div class="control-hint"><span>←</span> SWIPE TO MOVE <span>↑</span> JUMP <span>↓</span> SLIDE</div>
+      </div>
+      <div class="start-bottom"><span>ENDLESS CITY RUN</span><span>SEASON 01 <i>•</i> METRO DISTRICT</span></div>
+    </section>
+    <section class="screen caught-screen" id="caught-screen" hidden>
+      <div class="result-card"><span class="kicker"><i></i> RUN COMPLETE</span><h2>CAUGHT<br><span>THE TRAIN.</span></h2><p>The inspector got you this time.<br>Ready to make a cleaner getaway?</p><div class="result-stats"><div><span>DISTANCE</span><b id="final-distance">0 <small>m</small></b></div><div><span>COINS</span><b id="final-coins">✦ 0</b></div><div><span>BEST</span><b id="best-distance">0 <small>m</small></b></div></div><button class="primary-btn" id="restart-btn"><span class="play-icon">▶</span><span>TAP TO RUN AGAIN</span><b>→</b></button><div class="train-note">🚆 <span>Next stop: a fresh start</span></div></div>
+    </section>
+    <section class="screen pause-screen" id="pause-screen" hidden><div class="modal-card"><span class="kicker"><i></i> TAKE A BREATHER</span><h2>RUNNER<br><span>PAUSED.</span></h2><button class="primary-btn" id="resume-btn"><span class="play-icon">▶</span><span>BACK TO RUN</span><b>→</b></button><button class="text-btn" id="quit-btn">END THIS RUN</button></div></section>
+    <aside class="side-rail"><button class="rail-btn active" data-panel="missions"><span>◈</span><small>MISSIONS</small></button><button class="rail-btn" data-panel="shop"><span>♟</span><small>RUNNERS</small></button><button class="rail-btn" data-panel="boards"><span>▰</span><small>BOARDS</small></button><button class="rail-btn" data-panel="rewards"><span>✧</span><small>REWARDS</small></button></aside>
+    <section class="drawer" id="drawer" aria-label="Game menu" hidden>
+      <button class="drawer-close" id="drawer-close">×</button><div id="drawer-content"></div>
+    </section>
+    <div class="toast" id="toast"></div>
+    <footer class="footer"><span>◉ <b>LIVE RUN</b></span><span>BUILT FOR THE BOLD <i>✦</i></span></footer>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
