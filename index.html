@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <title>Key of the Mossy Keep</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#090b0c; }
+    body { display:grid; place-items:center; font-family:Georgia,"Times New Roman",serif; }
+    canvas { image-rendering:auto; display:block; width:min(100vw,calc(100vh * 16 / 10)); height:min(100vh,calc(100vw * 10 / 16)); background:#111715; touch-action:none; }
+    #ui { position:fixed; inset:0; pointer-events:none; }
+    .touch { position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); width:132px; height:132px; opacity:.78; pointer-events:auto; z-index:5; }
+    #pad { left:calc(18px + env(safe-area-inset-left)); }
+    #action { right:calc(18px + env(safe-area-inset-right)); width:112px; height:112px; bottom:calc(28px + env(safe-area-inset-bottom)); }
+    .touch button { position:absolute; border:2px solid rgba(255,244,190,.28); background:rgba(16,24,22,.68); color:#f5df9a; border-radius:50%; width:44px; height:44px; font-size:20px; backdrop-filter:blur(4px); }
+    #up{left:44px;top:0} #down{left:44px;bottom:0} #left{left:0;top:44px} #right{right:0;top:44px}
+    #sword { inset:0; width:112px;height:112px;font-size:34px; }
+    @media (hover:hover) and (pointer:fine) { .touch{display:none} }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="960" height="600" aria-label="Dungeon game"></canvas>
+  <div id="ui">
+    <div id="pad" class="touch">
+      <button id="up" aria-label="Move up">▲</button><button id="down" aria-label="Move down">▼</button>
+      <button id="left" aria-label="Move left">◀</button><button id="right" aria-label="Move right">▶</button>
+    </div>
+    <div id="action" class="touch"><button id="sword" aria-label="Sword">⚔</button></div>
+  </div>
+<script>
+const canvas=document.getElementById('game'), c=canvas.getContext('2d');
+const W=960,H=600;
+const keys={}, held=new Set();
+let state='title', frame=0, shake=0, particles=[], slashTime=0, inv=0, message='', messageTime=0;
+const player={x:480,y:510,r:17,hp:5,maxHp:5,dir:'up',sword:0};
+let hasKey=false, bossOpened=false, bossDefeated=false, boss={x:480,y:180,r:38,hp:8,maxHp:8,vx:0,vy:0,phase:0,atk:0,hit:0};
+const enemyBullets=[];
+const walls=[{x:0,y:0,w:960,h:60},{x:0,y:540,w:960,h:60},{x:0,y:0,w:70,h:600},{x:890,y:0,w:70,h:600},{x:70,y:60,w:820,h:20},{x:70,y:520,w:820,h:20}];
+const blocks=[{x:215,y:205,w:115,h:38},{x:630,y:205,w:115,h:38},{x:215,y:355,w:115,h:38},{x:630,y:355,w:115,h:38},{x:410,y:225,w:140,h:34},{x:410,y:350,w:140,h:34}];
+const obstacles=[...walls,...blocks];
+const key={x:785,y:455,r:12};
+const gate={x:422,y:60,w:116,h:20};
+
+addEventListener('keydown',e=>{keys[e.key.toLower=e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' ','z','x'].includes(e.key.toLowerCase()))e.preventDefault(); if(state==='title'||state==='win'||state==='gameover') state=state==='win'||state==='gameover'?'title': 'playing';});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function bind(id,keyName){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventPrevent?e.preventPrevent():null;e.preventDefault();held.add(keyName)});el.addEventListener('pointerup',()=>held.delete(keyName));el.addEventListener('pointercancel',()=>held.delete(keyName));}
+bind('up','up');bind('down','down');bind('left','left');bind('right','right');bind('sword','sword');
+
+function collides(o,r=0){for(const b of obstacles){if(o.x+r>b.x&&o.x-r<b.x+b.w&&o.y+r>b.y&&o.y-r<b.y+b.h)return b;}return null}
+function moveCircle(o,dx,dy){o.x+=dx;if(collides(o,o.r)){o.x-=dx;}o.y+=dy;if(collides(o,o.r)){o.y-=dy;}}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function burst(x,y,n,col){for(let i=0;i<n;i++){particles.push({x,y,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.5)*5,life:20+Math.random()*20,col,r:2+Math.random()*3});}}
+
+function update(){if(state!=='playing') return;frame++;if(shake>0)shake--;if(inv>0)inv--;if(slashTime>0)slashTime--;if(messageTime>0)messageTime--;
+ let dx=(keys['d']||keys['arrowright']||held.has('right')?1:0)-(keys['a']||keys['arrowleft']||held.has('left')?1:0);
+ let dy=(keys['s']||keys['arrowdown']||held.has('down')?1:0)-(keys['w']||keys['arrowup']||held.has('up')?1:0);
+ if(dx||dy){const l=Math.hypot(dx,dy);dx/=l;dy/=l;if(Math.abs(dx)>Math.abs(dy))player.dir=dx>0?'right':'left';else player.dir=dy>0?'down':'up';moveCircle(player,dx*3,dy*3);}
+ if((keys[' ']||keys['z']||keys['x']||held.has('sword'))&&slashTime<=0){slashTime=16;player.sword=16;}
+ if(player.sword>0){player.sword--;const sx=player.x+(player.dir==='right'?28:player.dir==='left'?-28:0),sy=player.y+(player.dir==='down'?28:player.dir==='up'?-28:0);
+  if(!hasKey&&dist({x:sx,y:sy},key)<38){hasKey=true;burst(key.x,key.y,18,'#f7d76a');message='OLD KEY ACQUIRED';messageTime=150;}
+  if(!bossDefeated&&bossOpened&&dist({x:sx,y:sy},boss)<boss.r+25&&boss.hit<=0){boss.hp--;boss.hit=18;shake=8;burst(boss.x,boss.y,12,'#8bd0c2');if(boss.hp<=0){bossDefeated=true;burst(boss.x,boss.y,45,'#f7d76a');message='THE GUARDIAN IS DEFEATED';messageTime=180;}}
+ }
+ if(boss.hit>0)boss.hit--;
+ if(!hasKey && dist(player,key)<26){hasKey=true;burst(key.x,key.y,18,'#f7d76a');message='OLD KEY ACQUIRED';messageTime=150;}
+ if(hasKey&&!bossOpened&&player.y<86&&player.x>400&&player.x<560){bossOpened=true;boss.x=480;boss.y=180;message='THE GATE OPENS';messageTime=120;gate.y=-100;}
+ if(!bossOpened)return;
+ if(!bossDefeated){boss.phase++;boss.atk++;const dxp=boss.x-player.x,dyp=boss.y-player.y,l=Math.hypot(dxp,dyp)||1;
+  boss.vx+=( -dxp/l*0.04);boss.vy+=( -dyp/l*0.04);
+  const sp=Math.min(1.7,Math.hypot(boss.vx,boss.vy));if(sp>1.7){boss.vx=boss.vx/sp*1.7;boss.vy=boss.vy/sp*1.7}boss.x+=boss.vx;boss.y+=boss.vy;if(collides(boss,boss.r)){boss.x-=boss.vx;boss.y-=boss.vy;boss.vx*=-.7;boss.vy*=-.7;}
+  if(boss.atk>75){boss.atk=0;for(let i=0;i<3;i++){let a=Math.atan2(player.y-boss.y,player.x-boss.x)+(i-1)*.28;enemyBullets.push({x:boss.x,y:boss.y,vx:Math.cos(a)*3.3,vy:Math.sin(a)*3.3,r:7,life:260});}}
+  for(let i=enemyBullets.length-1;i>=0;i--){const b=enemyBullets[i];b.x+=b.vx;b.y+=b.vy;b.life--;if(collides(b,b.r))b.life=0;if(dist(b,player)<player.r+b.r&&inv<=0){player.hp--;inv=70;shake=12;burst(player.x,player.y,10,'#e86a5a');if(player.hp<=0)state='gameover';}if(b.life<=0)enemyBullets.splice(i,1);}
+  if(dist(boss,player)<boss.r+player.r&&inv<=0){player.hp--;inv=70;shake=12;burst(player.x,player.y,10,'#e86a5a');let a=Math.atan2(player.y-boss.y,player.x-boss.x);moveCircle(player,Math.cos(a)*55,Math.sin(a)*55);if(player.hp<=0)state='gameover';}
+ }else if(player.y<90&&player.x>420&&player.x<540){state='win';}
+ particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life--});particles=particles.filter(p=>p.life>0);
+}
+
+function tileFloor(){c.fillStyle='#1a2420';c.fillRect(70,80,820,440);for(let y=80;y<520;y+=40)for(let x=70;x<890;x+=40){const n=(x*7+y*13)%19;c.fillStyle=n<5?'#1d2924':n<9?'#18221e':'#1b2621';c.fillRect(x,y,40,40);c.strokeStyle='rgba(105,130,112,.08)';c.strokeRect(x+.5,y+.5,39,39);}}
+function stoneBlock(b){c.fillStyle='#3b4640';c.fillRect(b.x,b.y,b.w,b.h);c.fillStyle='#59655c';c.fillRect(b.x+4,b.y+4,b.w-8,7);c.strokeStyle='#242e29';c.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);for(let x=b.x+35;x<b.x+b.w;x+=38){c.strokeStyle='#303a35';c.beginPath();c.moveTo(x,b.y+10);c.lineTo(x,b.y+b.h);c.stroke();}}
+function drawCharacter(){if(inv>0&&Math.floor(inv/5)%2)return;const x=player.x,y=player.y;c.save();c.translate(x,y);c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(0,17,18,7,0,0,Math.PI*2);c.fill();c.fillStyle='#d9c18a';c.fillRect(-10,-7,20,21);c.fillStyle='#6a2f32';c.fillRect(-13,-8,26,8);c.fillStyle='#d8b07a';c.beginPath();c.arc(0,-14,10,0,Math.PI*2);c.fill();c.fillStyle='#26332f';c.fillRect(-11,-20,22,6);c.fillStyle='#80a35a';c.beginPath();c.moveTo(-12,-14);c.lineTo(12,-14);c.lineTo(8,-3);c.lineTo(-8,-3);c.fill();c.restore();}
+function drawSword(){if(slashTime<=0)return;const x=player.x,y=player.y;let a=player.dir==='right'?0:player.dir==='down'?Math.PI/2:player.dir==='left'?Math.PI: -Math.PI/2;c.save();c.translate(x,y);c.rotate(a);c.fillStyle='rgba(255,246,185,.75)';c.beginPath();c.moveTo(20,-12);c.quadraticCurveTo(48,0,20,12);c.quadraticCurveTo(32,0,20,-12);c.fill();c.restore();}
+function drawBoss(){const x=boss.x,y=boss.y;c.save();c.translate(x,y);if(boss.hit>0)c.rotate(Math.sin(frame)*.12);c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(0,34,44,12,0,0,Math.PI*2);c.fill();c.fillStyle=boss.hit>0?'#d9e6b8':'#56745d';c.beginPath();c.moveTo(-38,-20);c.quadraticCurveTo(-25,-52,0,-48);c.quadraticCurveTo(25,-52,38,-20);c.lineTo(34,20);c.quadraticCurveTo(24,42,0,38);c.quadraticCurveTo(-24,42,-34,20);c.fill();c.fillStyle='#9db68a';c.fillRect(-28,-22,56,14);c.fillStyle='#d2c55c';c.fillRect(-23,-16,12,7);c.fillRect(11,-16,12,7);c.fillStyle='#20251e';c.fillRect(-20,-14,5,4);c.fillRect(14,-14,5,4);c.strokeStyle='#314b3a';c.lineWidth=5;c.beginPath();c.moveTo(-30,-18);c.lineTo(-48,-38);c.moveTo(30,-18);c.lineTo(48,-38);c.stroke();c.restore();}
+function draw(){c.save();if(shake>0)c.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);tileFloor();c.fillStyle='#111512';c.fillRect(0,0,960,80);c.fillRect(0,520,960,80);blocks.forEach(stoneBlock);
+ // gate
+ c.fillStyle='#5b4030';c.fillRect(422,80,116,36);c.fillStyle='#7b5a3d';for(let x=428;x<532;x+=22)c.fillRect(x,78,12,38);c.fillStyle='#b18a4d';c.fillRect(416,76,128,8);if(hasKey&&!bossOpened)c.fillStyle='#b69b57',c.fillRect(469,96,22,18);
+ if(!hasKey){c.save();c.translate(key.x,key.y);c.rotate(Math.sin(frame*.05)*.12);c.fillStyle='#d7af42';c.beginPath();c.arc(-5,0,7,0,Math.PI*2);c.fill();c.fillRect(1,-3,18,6);c.fillRect(13,-3,5,10);c.fillRect(19,-3,5,6);c.restore();c.fillStyle='rgba(247,215,106,.12)';c.beginPath();c.arc(key.x,key.y,24+Math.sin(frame*.08)*3,0,Math.PI*2);c.fill();}
+ if(bossOpened&&!bossDefeated)drawBoss();enemyBullets.forEach(b=>{c.fillStyle='#a9dfcf';c.beginPath();c.arc(b.x,b.y,b.r,0,Math.PI*2);c.fill();c.fillStyle='#e9fff4';c.beginPath();c.arc(b.x-2,b.y-2,3,0,Math.PI*2);c.fill();});drawCharacter();drawSword();particles.forEach(p=>{c.globalAlpha=Math.min(1,p.life/20);c.fillStyle=p.col;c.fillRect(p.x-p.r/2,p.y-p.r/2,p.r,p.r)});c.globalAlpha=1;c.restore();
+ // HUD
+ c.fillStyle='rgba(8,12,10,.82)';c.fillRect(20,18,180,43);c.fillStyle='#d8c18b';c.font='18px Georgia';c.textAlign='left';c.fillText('HEARTS',34,36);for(let i=0;i<5;i++){c.fillStyle=i<player.hp?'#c94d47':'#4a3a38';c.beginPath();c.moveTo(38+i*27,49);c.bezierCurveTo(38+i*27,39,58+i*27,41,38+i*27,58);c.bezierCurveTo(18+i*27,41,38+i*27,39,38+i*27,49);c.fill();}
+ c.textAlign='right';c.fillStyle='rgba(8,12,10,.82)';c.fillRect(760,18,180,43);c.fillStyle=hasKey?'#e2c45f':'#6f766d';c.font='18px Georgia';c.fillText(hasKey?'◆ OLD KEY':'◇ NO KEY',920,47);
+ if(bossOpened&&!bossDefeated){c.fillStyle='rgba(8,12,10,.82)';c.fillRect(350,18,260,36);c.fillStyle='#5e4938';c.fillRect(365,29,230,12);c.fillStyle='#a85c45';c.fillRect(365,29,230*(boss.hp/boss.maxHp),12);c.fillStyle='#d7b38a';c.font='14px Georgia';c.textAlign='center';c.fillText('THE MOSS GUARDIAN',480,25);}
+ if(messageTime>0){c.fillStyle='rgba(10,14,12,.88)';c.fillRect(280,270,400,62);c.strokeStyle='#b69a5d';c.strokeRect(290,280,380,42);c.fillStyle='#eadb9d';c.font='22px Georgia';c.textAlign='center';c.fillText(message,480,307);}
+ if(state==='title')overlay('KEY OF THE MOSSY KEEP','Find the key. Open the gate. Defeat the guardian.', 'SPACE / Z — SWORD','WASD / ARROWS — MOVE');
+ if(state==='gameover')overlay('YOU WERE VANQUISHED','The old stones return to silence.','Press a key to try again','');
+ if(state==='win')overlay('KEEP RESTORED','The Moss Guardian has fallen.','The dungeon is yours.','Press a key to play again');
+}
+function overlay(title,sub,a,b){c.fillStyle='rgba(7,10,9,.86)';c.fillRect(0,0,W,H);c.textAlign='center';c.fillStyle='#d8c18b';c.font='46px Georgia';c.fillText(title,W/2,220);c.fillStyle='#9ca99d';c.font='20px Georgia';c.fillText(sub,W/2,270);c.fillStyle='#dfd09d';c.font='16px Georgia';c.fillText(a,W/2,340);c.fillStyle='#7f8c82';c.fillText(b,W/2,375);}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+</script>
+</body>
+</html>
